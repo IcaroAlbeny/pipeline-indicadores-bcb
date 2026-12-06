@@ -73,19 +73,36 @@ jobs:
           psql -h localhost -U airflow -d airflow -f sql/03_bronze.sql
 
       - name: Extract data from BCB API (Python)
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          POSTGRES_USER: airflow
+          POSTGRES_PASSWORD: airflow
+          POSTGRES_DB: airflow
         run: |
           python << 'EOF'
           import sys
+          import os
           sys.path.insert(0, "${{ github.workspace }}/airflow/plugins")
 
           import psycopg2
           import json
           from uuid import uuid4
-          from bcb_extract import SERIES_CONFIG, fetch_serie_data, load_bronze, get_db_connection
+          from bcb_extract import SERIES_CONFIG, fetch_serie_data, load_bronze
           from datetime import datetime
 
+          # Conexão direta para GitHub Actions (localhost)
+          def get_db_connection_gha():
+              return psycopg2.connect(
+                  host=os.getenv("POSTGRES_HOST", "localhost"),
+                  port=int(os.getenv("POSTGRES_PORT", "5432")),
+                  user=os.getenv("POSTGRES_USER", "airflow"),
+                  password=os.getenv("POSTGRES_PASSWORD", "airflow"),
+                  database=os.getenv("POSTGRES_DB", "airflow"),
+              )
+
           run_id = uuid4()
-          conn = get_db_connection()
+          conn = get_db_connection_gha()
           cur = conn.cursor()
 
           # Log início
