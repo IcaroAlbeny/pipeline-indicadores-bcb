@@ -1,0 +1,107 @@
+version: 2
+
+models:
+  - name: dim_serie
+    description: "Dimensão de séries do SGS/BCB"
+    columns:
+      - name: sk_serie
+        description: "Chave substituta (surrogate key)"
+        tests:
+          - not_null
+          - unique
+      - name: serie_id
+        description: "Código original da série no SGS"
+        tests:
+          - not_null
+          - unique
+      - name: serie_nome
+        description: "Nome amigável da série"
+        tests:
+          - not_null
+      - name: unidade
+        description: "Unidade de medida (ex: BRL/USD, % a.a., %)"
+        tests:
+          - not_null
+      - name: frequencia
+        description: "Frequência da série (daily, monthly)"
+        tests:
+          - accepted_values:
+              values: ['daily', 'monthly', 'quarterly', 'annual']
+
+  - name: dim_data
+    description: "Dimensão de datas/calendário"
+    columns:
+      - name: sk_data
+        description: "Chave substituta no formato YYYYMMDD"
+        tests:
+          - not_null
+          - unique
+      - name: data_referencia
+        description: "Data calendário"
+        tests:
+          - not_null
+          - unique
+      - name: ano
+        description: "Ano"
+        tests:
+          - not_null
+      - name: mes
+        description: "Mês (1-12)"
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1,2,3,4,5,6,7,8,9,10,11,12]
+
+  - name: fct_indicador
+    description: "Tabela fato de indicadores econômicos"
+    columns:
+      - name: sk_indicador
+        description: "Chave substituta da fato"
+        tests:
+          - not_null
+          - unique
+      - name: sk_serie
+        description: "FK para dim_serie"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_serie')
+              field: sk_serie
+      - name: sk_data
+        description: "FK para dim_data"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_data')
+              field: sk_data
+      - name: valor
+        description: "Valor do indicador"
+        tests:
+          - not_null
+
+  - name: mart_variacao
+    description: "Mart de variação percentual e absoluta dos indicadores"
+    columns:
+      - name: sk_variacao
+        description: "Chave substituta"
+        tests:
+          - not_null
+          - unique
+      - name: sk_serie
+        description: "FK para dim_serie"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_serie')
+              field: sk_serie
+      - name: sk_data
+        description: "FK para dim_data"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_data')
+              field: sk_data
+      - name: variacao_pct
+        description: "Variação percentual em relação ao período anterior"
+      - name: variacao_abs
+        description: "Variação absoluta em relação ao período anterior"

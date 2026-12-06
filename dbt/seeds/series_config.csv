@@ -1,0 +1,4 @@
+serie_id,serie_nome,codigo_sgs,unidade,frequencia,valor_min,valor_max
+1,Dolar Venda,1,BRL/USD,daily,0.5,20.0
+432,Selic Meta,432,% a.a.,daily,0.0,50.0
+433,IPCA Mensal,433,%,monthly,-5.0,20.0

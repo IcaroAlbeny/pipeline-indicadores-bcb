@@ -1,0 +1,204 @@
+name: Daily Pipeline + dbt Docs
+
+on:
+  schedule:
+    - cron: '0 7 * * *'  # 07:00 UTC (após o Airflow às 06:00)
+  workflow_dispatch:  # Permite execução manual
+  push:
+    branches: [main]
+    paths:
+      - 'dbt/**'
+      - 'sql/**'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+env:
+  POSTGRES_HOST: localhost
+  POSTGRES_PORT: 5432
+  POSTGRES_USER: airflow
+  POSTGRES_PASSWORD: airflow
+  POSTGRES_DB: airflow
+  DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+  DBT_PROJECT_DIR: ${{ github.workspace }}/dbt
+
+jobs:
+  run-pipeline:
+    name: Run Pipeline & Generate Docs
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: airflow
+          POSTGRES_PASSWORD: airflow
+          POSTGRES_DB: airflow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U airflow"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -r dbt/requirements.txt
+          pip install requests psycopg2-binary
+
+      - name: Wait for PostgreSQL
+        run: |
+          for i in {1..30}; do
+            pg_isready -h localhost -p 5432 -U airflow && break
+            sleep 2
+          done
+
+      - name: Initialize database schema
+        run: |
+          psql -h localhost -U airflow -d airflow -f sql/01_schemas_roles.sql
+          psql -h localhost -U airflow -d airflow -f sql/02_ops_log.sql
+          psql -h localhost -U airflow -d airflow -f sql/03_bronze.sql
+
+      - name: Extract data from BCB API (Python)
+        run: |
+          python << 'EOF'
+          import requests
+          import psycopg2
+          import json
+          from datetime import datetime
+          from uuid import uuid4
+
+          SERIES = [
+              {"serie_id": 1, "serie_nome": "Dolar Venda", "codigo_sgs": 1},
+              {"serie_id": 432, "serie_nome": "Selic Meta", "codigo_sgs": 432},
+              {"serie_id": 433, "serie_nome": "IPCA Mensal", "codigo_sgs": 433},
+          ]
+
+          run_id = uuid4()
+          conn = psycopg2.connect(
+              host="localhost", port=5432, user="airflow",
+              password="airflow", database="airflow"
+          )
+          cur = conn.cursor()
+
+          # Log início
+          cur.execute(
+              "SELECT ops.fn_inicio_execucao(%s, %s, %s)",
+              ("dag_indicadores_bcb", "github_actions_extract", json.dumps({"run_id": str(run_id)}))
+          )
+          extract_run_id = cur.fetchone()[0]
+          conn.commit()
+
+          total_linhas = 0
+          for serie in SERIES:
+              url = f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie['codigo_sgs']}/dados?formato=json"
+              resp = requests.get(url, timeout=30)
+              resp.raise_for_status()
+              dados = resp.json()
+
+              for item in dados:
+                  try:
+                      data_ref = datetime.strptime(item['data'], '%d/%m/%Y').date()
+                      valor = float(item['valor']) if item['valor'] else None
+                  except (ValueError, KeyError):
+                      continue
+
+                  cur.execute("""
+                      INSERT INTO bronze.sgs_raw (serie_id, serie_nome, data_referencia, valor, dados_brutos, _source_url, _run_id)
+                      VALUES (%s, %s, %s, %s, %s, %s, %s)
+                      ON CONFLICT (serie_id, data_referencia) DO UPDATE SET
+                          valor = EXCLUDED.valor,
+                          dados_brutos = EXCLUDED.dados_brutos,
+                          _source_url = EXCLUDED._source_url,
+                          _run_id = EXCLUDED._run_id,
+                          _ingested_at = NOW()
+                  """, (
+                      serie['serie_id'], serie['serie_nome'], data_ref, valor,
+                      json.dumps(item, ensure_ascii=False), url, str(extract_run_id)
+                  ))
+                  total_linhas += 1
+
+          conn.commit()
+          cur.execute(
+              "SELECT ops.fn_fim_execucao(%s, %s, %s, %s, %s, %s)",
+              (str(extract_run_id), 'success', total_linhas, total_linhas, None, json.dumps({}))
+          )
+          conn.commit()
+          cur.close()
+          conn.close()
+          print(f"Extraídos {total_linhas} registros no run {extract_run_id}")
+          EOF
+
+      - name: Run dbt seed
+        run: |
+          cd dbt
+          dbt seed --profiles-dir . --project-dir .
+
+      - name: Run dbt models (silver)
+        run: |
+          cd dbt
+          dbt run --select silver --profiles-dir . --project-dir .
+
+      - name: Run dbt tests (silver)
+        run: |
+          cd dbt
+          dbt test --select silver --profiles-dir . --project-dir .
+
+      - name: Run dbt models (gold)
+        run: |
+          cd dbt
+          dbt run --select gold --profiles-dir . --project-dir .
+
+      - name: Run dbt tests (gold)
+        run: |
+          cd dbt
+          dbt test --select gold --profiles-dir . --project-dir .
+
+      - name: Generate dbt docs
+        run: |
+          cd dbt
+          dbt docs generate --profiles-dir . --project-dir .
+
+      - name: Upload dbt docs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-docs
+          path: dbt/target/
+          retention-days: 30
+
+  deploy-docs:
+    name: Deploy to GitHub Pages
+    needs: run-pipeline
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download dbt docs artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dbt-docs
+          path: dbt/target/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dbt/target/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

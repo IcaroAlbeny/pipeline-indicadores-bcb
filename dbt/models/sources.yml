@@ -1,0 +1,52 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: "{{ target.database }}"
+    schema: bronze
+    tables:
+      - name: sgs_raw
+        description: "Dados brutos ingeridos da API SGS do BCB (JSON em jsonb)"
+        columns:
+          - name: id
+            description: "Chave primária auto-incremento"
+            tests:
+              - not_null
+              - unique
+          - name: serie_id
+            description: "Código da série no SGS"
+            tests:
+              - not_null
+          - name: data_referencia
+            description: "Data de referência da observação"
+            tests:
+              - not_null
+          - name: _ingested_at
+            description: "Timestamp de ingestão no pipeline"
+          - name: _run_id
+            description: "ID da execução do pipeline (FK para ops.pipeline_run_log)"
+
+  - name: silver
+    database: "{{ target.database }}"
+    schema: silver
+    tables:
+      - name: sgs_tipado
+        description: "Dados tipados, deduplicados e validados da camada Silver"
+        columns:
+          - name: serie_id
+            description: "Código da série"
+            tests:
+              - not_null
+          - name: data_referencia
+            description: "Data de referência"
+            tests:
+              - not_null
+          - name: valor
+            description: "Valor numérico do indicador"
+          - name: validacao_status
+            description: "Status de validação: valido, valor_nulo, abaixo_minimo, acima_maximo"
+            tests:
+              - accepted_values:
+                  values: ['valido', 'valor_nulo', 'abaixo_minimo', 'acima_maximo']
+          - name: _processed_at
+            description: "Timestamp de processamento na camada Silver"

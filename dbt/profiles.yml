@@ -1,0 +1,18 @@
+# Perfil dbt para o pipeline BCB
+# Copie este arquivo para ~/.dbt/profiles.yml ou defina DBT_PROFILES_DIR
+
+pipeline_indicadores_bcb:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'localhost') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5432') | as_native }}"
+      user: "{{ env_var('POSTGRES_USER', 'airflow') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD', 'airflow') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'airflow') }}"
+      schema: silver
+      threads: 4
+      keepalives_idle: 60
+      connect_timeout: 30
+      retries: 3

@@ -1,0 +1,68 @@
+name: 'pipeline_indicadores_bcb'
+version: '1.0.0'
+config-version: 2
+
+profile: 'pipeline_indicadores_bcb'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  +materialized: view
+  +schema: silver
+
+  pipeline_indicadores_bcb:
+    silver:
+      +materialized: table
+      +schema: silver
+    gold:
+      +materialized: table
+      +schema: gold
+
+vars:
+  # Séries do SGS do BCB
+  series_config:
+    - serie_id: 1
+      serie_nome: "Dolar Venda"
+      codigo_sgs: 1
+      unidade: "BRL/USD"
+      frequencia: "daily"
+      valor_min: 0.5
+      valor_max: 20.0
+    - serie_id: 432
+      serie_nome: "Selic Meta"
+      codigo_sgs: 432
+      unidade: "% a.a."
+      frequencia: "daily"
+      valor_min: 0.0
+      valor_max: 50.0
+    - serie_id: 433
+      serie_nome: "IPCA Mensal"
+      codigo_sgs: 433
+      unidade: "%"
+      frequencia: "monthly"
+      valor_min: -5.0
+      valor_max: 20.0
+
+  # Configuração de frescor (dias sem dado para alerta)
+  freshness_threshold_days: 7
+
+seeds:
+  pipeline_indicadores_bcb:
+    +schema: silver
+    +column_types:
+      serie_id: integer
+      serie_nome: varchar(100)
+      codigo_sgs: integer
+      unidade: varchar(20)
+      frequencia: varchar(20)
+      valor_min: numeric(10,4)
+      valor_max: numeric(10,4)
