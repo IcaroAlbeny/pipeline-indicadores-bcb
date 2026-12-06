@@ -75,29 +75,17 @@ jobs:
       - name: Extract data from BCB API (Python)
         run: |
           python << 'EOF'
-          import requests
+          import sys
+          sys.path.insert(0, "${{ github.workspace }}/airflow/plugins")
+
           import psycopg2
           import json
-          from datetime import datetime
           from uuid import uuid4
-
-          SERIES = [
-              {"serie_id": 1, "serie_nome": "Dolar Venda", "codigo_sgs": 1},
-              {"serie_id": 432, "serie_nome": "Selic Meta", "codigo_sgs": 432},
-              {"serie_id": 433, "serie_nome": "IPCA Mensal", "codigo_sgs": 433},
-          ]
-
-          # Headers para evitar 406 da API BCB
-          HEADERS = {
-              "User-Agent": "Mozilla/5.0 (compatible; BCB-Pipeline/1.0; +https://github.com/IcaroAlbeny/pipeline-indicadores-bcb)",
-              "Accept": "application/json",
-          }
+          from bcb_extract import SERIES_CONFIG, fetch_serie_data, load_bronze, get_db_connection
+          from datetime import datetime
 
           run_id = uuid4()
-          conn = psycopg2.connect(
-              host="localhost", port=5432, user="airflow",
-              password="airflow", database="airflow"
-          )
+          conn = get_db_connection()
           cur = conn.cursor()
 
           # Log início
@@ -109,35 +97,15 @@ jobs:
           conn.commit()
 
           total_linhas = 0
-          for serie in SERIES:
-              url = f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie['codigo_sgs']}/dados?formato=json"
-              resp = requests.get(url, timeout=30, headers=HEADERS)
-              resp.raise_for_status()
-              dados = resp.json()
+          for serie in SERIES_CONFIG:
+              try:
+                  dados = fetch_serie_data(serie.codigo_sgs)
+                  linhas = load_bronze(serie, dados, extract_run_id)
+                  total_linhas += linhas
+              except Exception as e:
+                  print(f"Erro na série {serie.serie_id}: {e}")
+                  # Continua para próximas séries
 
-              for item in dados:
-                  try:
-                      data_ref = datetime.strptime(item['data'], '%d/%m/%Y').date()
-                      valor = float(item['valor']) if item['valor'] else None
-                  except (ValueError, KeyError):
-                      continue
-
-                  cur.execute("""
-                      INSERT INTO bronze.sgs_raw (serie_id, serie_nome, data_referencia, valor, dados_brutos, _source_url, _run_id)
-                      VALUES (%s, %s, %s, %s, %s, %s, %s)
-                      ON CONFLICT (serie_id, data_referencia) DO UPDATE SET
-                          valor = EXCLUDED.valor,
-                          dados_brutos = EXCLUDED.dados_brutos,
-                          _source_url = EXCLUDED._source_url,
-                          _run_id = EXCLUDED._run_id,
-                          _ingested_at = NOW()
-                  """, (
-                      serie['serie_id'], serie['serie_nome'], data_ref, valor,
-                      json.dumps(item, ensure_ascii=False), url, str(extract_run_id)
-                  ))
-                  total_linhas += 1
-
-          conn.commit()
           cur.execute(
               "SELECT ops.fn_fim_execucao(%s, %s, %s, %s, %s, %s)",
               (str(extract_run_id), 'success', total_linhas, total_linhas, None, json.dumps({}))

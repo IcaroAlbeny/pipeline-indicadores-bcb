@@ -40,6 +40,12 @@ SGS_BASE_URL = (
     "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json"
 )
 
+# Headers para evitar 406 da API BCB
+SGS_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; BCB-Pipeline/1.0; +https://github.com/IcaroAlbeny/pipeline-indicadores-bcb)",
+    "Accept": "application/json",
+}
+
 
 def get_db_connection():
     """Retorna conexão com o banco PostgreSQL."""
@@ -61,7 +67,7 @@ def fetch_serie_data(codigo_sgs: int) -> List[dict]:
     url = SGS_BASE_URL.format(codigo=codigo_sgs)
     logger.info(f"Buscando dados da série {codigo_sgs} em {url}")
 
-    response = requests.get(url, timeout=30)
+    response = requests.get(url, timeout=30, headers=SGS_HEADERS)
     response.raise_for_status()
 
     data = response.json()
