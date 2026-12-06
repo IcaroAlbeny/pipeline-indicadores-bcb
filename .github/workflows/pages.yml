@@ -87,6 +87,12 @@ jobs:
               {"serie_id": 433, "serie_nome": "IPCA Mensal", "codigo_sgs": 433},
           ]
 
+          # Headers para evitar 406 da API BCB
+          HEADERS = {
+              "User-Agent": "Mozilla/5.0 (compatible; BCB-Pipeline/1.0; +https://github.com/IcaroAlbeny/pipeline-indicadores-bcb)",
+              "Accept": "application/json",
+          }
+
           run_id = uuid4()
           conn = psycopg2.connect(
               host="localhost", port=5432, user="airflow",
@@ -105,7 +111,7 @@ jobs:
           total_linhas = 0
           for serie in SERIES:
               url = f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie['codigo_sgs']}/dados?formato=json"
-              resp = requests.get(url, timeout=30)
+              resp = requests.get(url, timeout=30, headers=HEADERS)
               resp.raise_for_status()
               dados = resp.json()
 
