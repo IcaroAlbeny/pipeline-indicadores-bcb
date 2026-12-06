@@ -8,6 +8,7 @@ Endpoints:
 - GET /execucoes - Log de execuções do pipeline
 - GET /execucoes/{run_id} - Detalhes de uma execução
 """
+
 import os
 from contextlib import asynccontextmanager
 from datetime import date, datetime
@@ -20,8 +21,7 @@ from pydantic import BaseModel, Field
 
 # Configuração do banco
 DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://airflow:airflow@postgres:5432/airflow"
+    "DATABASE_URL", "postgresql://airflow:airflow@postgres:5432/airflow"
 )
 
 pool: Optional[asyncpg.Pool] = None
@@ -122,7 +122,11 @@ async def health_check():
         return HealthResponse(status="degraded", database=f"error: {str(e)}")
 
 
-@app.get("/indicadores/{serie_id}", response_model=List[IndicadorResponse], tags=["Indicadores"])
+@app.get(
+    "/indicadores/{serie_id}",
+    response_model=List[IndicadorResponse],
+    tags=["Indicadores"],
+)
 async def get_indicador(
     serie_id: int,
     data_inicio: Optional[date] = Query(None, description="Data inicial (YYYY-MM-DD)"),
@@ -167,20 +171,26 @@ async def get_indicador(
     rows = await fetch_all(query, *params)
 
     if not rows:
-        raise HTTPException(status_code=404, detail=f"Série {serie_id} não encontrada ou sem dados")
+        raise HTTPException(
+            status_code=404, detail=f"Série {serie_id} não encontrada ou sem dados"
+        )
 
     return [
         IndicadorResponse(
-            data_referencia=r['data_referencia'],
-            valor=float(r['valor']),
-            serie_nome=r['serie_nome'],
-            unidade=r['unidade']
+            data_referencia=r["data_referencia"],
+            valor=float(r["valor"]),
+            serie_nome=r["serie_nome"],
+            unidade=r["unidade"],
         )
         for r in rows
     ]
 
 
-@app.get("/indicadores/{serie_id}/variacao", response_model=List[VariacaoResponse], tags=["Indicadores"])
+@app.get(
+    "/indicadores/{serie_id}/variacao",
+    response_model=List[VariacaoResponse],
+    tags=["Indicadores"],
+)
 async def get_variacao(
     serie_id: int,
     data_inicio: Optional[date] = Query(None, description="Data inicial (YYYY-MM-DD)"),
@@ -221,17 +231,19 @@ async def get_variacao(
     rows = await fetch_all(query, *params)
 
     if not rows:
-        raise HTTPException(status_code=404, detail=f"Variação para série {serie_id} não encontrada")
+        raise HTTPException(
+            status_code=404, detail=f"Variação para série {serie_id} não encontrada"
+        )
 
     return [
         VariacaoResponse(
-            data_referencia=r['data_referencia'],
-            valor=float(r['valor']),
-            valor_anterior=float(r['valor_anterior']) if r['valor_anterior'] else None,
-            variacao_abs=float(r['variacao_abs']) if r['variacao_abs'] else None,
-            variacao_pct=float(r['variacao_pct']) if r['variacao_pct'] else None,
-            serie_nome=r['serie_nome'],
-            unidade=r['unidade']
+            data_referencia=r["data_referencia"],
+            valor=float(r["valor"]),
+            valor_anterior=float(r["valor_anterior"]) if r["valor_anterior"] else None,
+            variacao_abs=float(r["variacao_abs"]) if r["variacao_abs"] else None,
+            variacao_pct=float(r["variacao_pct"]) if r["variacao_pct"] else None,
+            serie_nome=r["serie_nome"],
+            unidade=r["unidade"],
         )
         for r in rows
     ]
@@ -266,16 +278,16 @@ async def list_execucoes(
 
     return [
         ExecucaoResponse(
-            run_id=r['run_id'],
-            dag_id=r['dag_id'],
-            task_id=r['task_id'],
-            status=r['status'],
-            linhas_lidas=r['linhas_lidas'],
-            linhas_gravadas=r['linhas_gravadas'],
-            inicio=r['inicio'],
-            fim=r['fim'],
-            erro=r['erro'],
-            duracao_segundos=r['duracao_segundos']
+            run_id=r["run_id"],
+            dag_id=r["dag_id"],
+            task_id=r["task_id"],
+            status=r["status"],
+            linhas_lidas=r["linhas_lidas"],
+            linhas_gravadas=r["linhas_gravadas"],
+            inicio=r["inicio"],
+            fim=r["fim"],
+            erro=r["erro"],
+            duracao_segundos=r["duracao_segundos"],
         )
         for r in rows
     ]
@@ -285,8 +297,7 @@ async def list_execucoes(
 async def get_execucao(run_id: UUID):
     """Detalhes de uma execução específica (inclui tasks)."""
     row = await fetch_one(
-        "SELECT * FROM ops.pipeline_run_log WHERE run_id = $1",
-        run_id
+        "SELECT * FROM ops.pipeline_run_log WHERE run_id = $1", run_id
     )
 
     if not row:
@@ -295,12 +306,16 @@ async def get_execucao(run_id: UUID):
     return ExecucaoResponse(**row)
 
 
-@app.get("/execucoes/{run_id}/quality", response_model=List[QualityResultResponse], tags=["Operações"])
+@app.get(
+    "/execucoes/{run_id}/quality",
+    response_model=List[QualityResultResponse],
+    tags=["Operações"],
+)
 async def get_quality_results(run_id: UUID):
     """Resultados de qualidade de uma execução."""
     rows = await fetch_all(
         "SELECT * FROM ops.data_quality_results WHERE run_id = $1 ORDER BY executed_at",
-        run_id
+        run_id,
     )
 
     return [QualityResultResponse(**r) for r in rows]
@@ -315,4 +330,5 @@ async def quality_summary():
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)

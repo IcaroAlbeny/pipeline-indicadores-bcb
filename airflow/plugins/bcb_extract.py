@@ -1,6 +1,7 @@
 """
 Módulo de extração e carga da API SGS do BCB.
 """
+
 import json
 import logging
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class SerieConfig:
     """Configuração de uma série do SGS."""
+
     serie_id: int
     serie_nome: str
     codigo_sgs: int
@@ -34,7 +36,9 @@ SERIES_CONFIG = [
     SerieConfig(433, "IPCA Mensal", 433, "%", "monthly", -5.0, 20.0),
 ]
 
-SGS_BASE_URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json"
+SGS_BASE_URL = (
+    "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json"
+)
 
 
 def get_db_connection():
@@ -45,7 +49,7 @@ def get_db_connection():
         user="airflow",
         password="airflow",
         database="airflow",
-        cursor_factory=RealDictCursor
+        cursor_factory=RealDictCursor,
     )
 
 
@@ -79,20 +83,20 @@ def load_bronze(serie: SerieConfig, dados: List[dict], run_id: UUID) -> int:
     records = []
     for item in dados:
         try:
-            data_ref = datetime.strptime(item['data'], '%d/%m/%Y').date()
-            valor = float(item['valor']) if item['valor'] else None
+            data_ref = datetime.strptime(item["data"], "%d/%m/%Y").date()
+            valor = float(item["valor"]) if item["valor"] else None
         except (ValueError, KeyError) as e:
             logger.warning(f"Item inválido ignorado: {item}, erro: {e}")
             continue
 
         registros = {
-            'serie_id': serie.serie_id,
-            'serie_nome': serie.serie_nome,
-            'data_referencia': data_ref,
-            'valor': valor,
-            'dados_brutos': json.dumps(item, ensure_ascii=False),
-            '_source_url': SGS_BASE_URL.format(codigo=serie.codigo_sgs),
-            '_run_id': str(run_id)
+            "serie_id": serie.serie_id,
+            "serie_nome": serie.serie_nome,
+            "data_referencia": data_ref,
+            "valor": valor,
+            "dados_brutos": json.dumps(item, ensure_ascii=False),
+            "_source_url": SGS_BASE_URL.format(codigo=serie.codigo_sgs),
+            "_run_id": str(run_id),
         }
         records.append(registros)
 
@@ -114,14 +118,27 @@ def load_bronze(serie: SerieConfig, dados: List[dict], run_id: UUID) -> int:
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            execute_values(cur, insert_sql, [
-                (r['serie_id'], r['serie_nome'], r['data_referencia'], r['valor'],
-                 r['dados_brutos'], r['_source_url'], r['_run_id'])
-                for r in records
-            ])
+            execute_values(
+                cur,
+                insert_sql,
+                [
+                    (
+                        r["serie_id"],
+                        r["serie_nome"],
+                        r["data_referencia"],
+                        r["valor"],
+                        r["dados_brutos"],
+                        r["_source_url"],
+                        r["_run_id"],
+                    )
+                    for r in records
+                ],
+            )
             conn.commit()
             linhas_afetadas = cur.rowcount
-            logger.info(f"Carregadas {linhas_afetadas} linhas para bronze.sgs_raw (série {serie.serie_id})")
+            logger.info(
+                f"Carregadas {linhas_afetadas} linhas para bronze.sgs_raw (série {serie.serie_id})"
+            )
             return linhas_afetadas
 
 
@@ -134,10 +151,10 @@ def extract_and_load_serie(serie: SerieConfig, run_id: UUID) -> dict:
     linhas_gravadas = load_bronze(serie, dados, run_id)
 
     return {
-        'serie_id': serie.serie_id,
-        'serie_nome': serie.serie_nome,
-        'linhas_lidas': len(dados),
-        'linhas_gravadas': linhas_gravadas
+        "serie_id": serie.serie_id,
+        "serie_nome": serie.serie_nome,
+        "linhas_lidas": len(dados),
+        "linhas_gravadas": linhas_gravadas,
     }
 
 
@@ -154,9 +171,9 @@ def run_dbt(command: str, project_dir: str = "/opt/airflow/dbt") -> dict:
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
 
     return {
-        'command': command,
-        'returncode': result.returncode,
-        'stdout': result.stdout[-5000:],  # Últimos 5000 chars
-        'stderr': result.stderr[-5000:],
-        'success': result.returncode == 0
+        "command": command,
+        "returncode": result.returncode,
+        "stdout": result.stdout[-5000:],  # Últimos 5000 chars
+        "stderr": result.stderr[-5000:],
+        "success": result.returncode == 0,
     }

@@ -1,4 +1,4 @@
-{% macro register_quality_result(test_name, table_name, column_name=none, status, message=none, rows_affected=none) %}
+{% macro register_quality_result(test_name, table_name, status, column_name=none, message=none, rows_affected=none) %}
     {# Macro para registrar resultado de qualidade na tabela ops.data_quality_results #}
     {% set run_id = var('dbt_run_id', none) %}
 

@@ -1,6 +1,7 @@
 """
 Testes básicos para validação do projeto.
 """
+
 import sys
 from pathlib import Path
 
