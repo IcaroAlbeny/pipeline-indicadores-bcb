@@ -65,6 +65,8 @@ jobs:
           done
 
       - name: Initialize database schema
+        env:
+          PGPASSWORD: airflow
         run: |
           psql -h localhost -U airflow -d airflow -f sql/01_schemas_roles.sql
           psql -h localhost -U airflow -d airflow -f sql/02_ops_log.sql

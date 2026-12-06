@@ -4,8 +4,8 @@ Módulo de extração e carga da API SGS do BCB.
 import json
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime
-from typing import List, Optional
+from datetime import datetime
+from typing import List
 from uuid import UUID
 
 import requests

@@ -14,7 +14,6 @@ from uuid import UUID
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-from airflow.operators.empty import EmptyOperator
 from airflow.utils.trigger_rule import TriggerRule
 
 # Importa plugins locais
