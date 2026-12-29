@@ -66,7 +66,7 @@ jobs:
         run: |
           pip install -r dbt/requirements.txt
           pip install -r api/requirements.txt
-          pip install pytest pytest-asyncio httpx
+          pip install pytest pytest-asyncio httpx requests apache-airflow==2.9.3
 
       - name: Wait for PostgreSQL
         run: |
@@ -112,6 +112,7 @@ jobs:
         run: |
           python -c "
           import sys
+          sys.path.append('airflow')
           sys.path.append('airflow/plugins')
           from dags.dag_indicadores_bcb import dag
           print(f'DAG {dag.dag_id} importado com sucesso')
