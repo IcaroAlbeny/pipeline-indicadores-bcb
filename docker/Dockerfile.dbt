@@ -1,6 +1,6 @@
 # Dockerfile para dbt
 # Base: Python 3.11 slim
-FROM python:3.11-slim
+FROM python:3.11
 
 # Metadados
 LABEL maintainer="Data Engineering"
