@@ -1,12 +1,12 @@
 # Pipeline de Indicadores Econômicos do BCB
 
 > **Arquitetura Medalhão (Bronze → Silver → Gold)** com Airflow, PostgreSQL, dbt e Docker.
-> Projeto único que cobre requisitos das vagas **Frete** (dbt, Data Lake/DW) e **Makasí** (Airflow, PostgreSQL, Functions).
 
-[![CI](https://github.com/SEU_USUARIO/pipeline-indicadores-bcb/actions/workflows/ci.yml/badge.svg)](https://github.com/SEU_USUARIO/pipeline-indicadores-bcb/actions/workflows/ci.yml)
-[![Daily Pipeline](https://github.com/SEU_USUARIO/pipeline-indicadores-bcb/actions/workflows/pages.yml/badge.svg)](https://github.com/SEU_USUARIO/pipeline-indicadores-bcb/actions/workflows/pages.yml)
-[![Docker](https://github.com/SEU_USUARIO/pipeline-indicadores-bcb/actions/workflows/docker.yml/badge.svg)](https://github.com/SEU_USUARIO/pipeline-indicadores-bcb/actions/workflows/docker.yml)
-[![dbt Docs](https://img.shields.io/badge/dbt%20docs-GitHub%20Pages-blue)](https://SEU_USUARIO.github.io/pipeline-indicadores-bcb/)
+
+[![CI](https://github.com/IcaroAlbeny/pipeline-indicadores-bcb/actions/workflows/ci.yml/badge.svg)](https://github.com/IcaroAlbeny/pipeline-indicadores-bcb/actions/workflows/ci.yml)
+[![Daily Pipeline](https://github.com/IcaroAlbeny/pipeline-indicadores-bcb/actions/workflows/pages.yml/badge.svg)](https://github.com/IcaroAlbeny/pipeline-indicadores-bcb/actions/workflows/pages.yml)
+[![Docker](https://github.com/IcaroAlbeny/pipeline-indicadores-bcb/actions/workflows/docker.yml/badge.svg)](https://github.com/IcaroAlbeny/pipeline-indicadores-bcb/actions/workflows/docker.yml)
+[![dbt Docs](https://img.shields.io/badge/dbt%20docs-GitHub%20Pages-blue)](https://IcaroAlbeny.github.io/pipeline-indicadores-bcb/)
 
 ---
 
@@ -75,7 +75,7 @@ Este pipeline ingere dados públicos da **API SGS do Banco Central do Brasil** (
 
 ```bash
 # Clone o repositório
-git clone https://github.com/SEU_USUARIO/pipeline-indicadores-bcb.git
+git clone https://github.com/IcaroAlbeny/pipeline-indicadores-bcb.git
 cd pipeline-indicadores-bcb
 
 # Configure variáveis (copie e ajuste se necessário)
@@ -190,7 +190,7 @@ pipeline-indicadores-bcb/
 
 > **Nota**: O GitHub Actions **não substitui** o agendador do Airflow. O Airflow roda localmente via `docker compose up`. O Actions garante que o projeto **sempre builda/testa** e publica a documentação num link público para recrutadores.
 
-Acesse a documentação dbt em: `https://SEU_USUARIO.github.io/pipeline-indicadores-bcb/`
+Acesse a documentação dbt em: `https://IcaroAlbeny.github.io/pipeline-indicadores-bcb/`
 
 ---
 
@@ -246,21 +246,6 @@ make logs
 
 ---
 
-## 📋 Checklist de Entrevista
-
-| Tópico | Onde Mostrar |
-|--------|--------------|
-| **Airflow** | `airflow/dags/dag_indicadores_bcb.py` – tasks por série, retries, callbacks, XCom, idempotência |
-| **PostgreSQL + Functions** | `sql/02_ops_log.sql` – `fn_inicio_execucao`, `fn_fim_execucao`, `fn_registra_qualidade`, views |
-| **Medalhão** | `sql/03_bronze.sql` → `dbt/models/silver/` → `dbt/models/gold/` |
-| **dbt** | `dbt_project.yml`, models Silver/Gold, seeds, tests custom, macros, docs |
-| **Qualidade** | `ops.data_quality_results`, testes `freshness`/`valor_range`, `v_quality_summary` |
-| **Governança** | Roles `etl_rw`/`analyst_ro` em `sql/01_schemas_roles.sql`, LGPD no README |
-| **Docker/CI/CD** | `docker-compose.yml`, 3 workflows, `Makefile` |
-| **FastAPI** | `api/main.py` – endpoints tipados, asyncpg, health check |
-
----
-
 ## 🗺️ Roadmap (Opcional)
 
 - [ ] Snapshot dbt para histórico de mudanças em `dim_serie`
@@ -281,9 +266,8 @@ MIT – Uso livre para fins educacionais e profissionais.
 
 Desenvolvido como projeto de portfólio para vagas de **Engenharia de Dados**.
 
-- LinkedIn: [seu-linkedin](https://linkedin.com/in/seu-usuario)
-- GitHub: [@SEU_USUARIO](https://github.com/SEU_USUARIO)
+- LinkedIn: [icaroalbeny](https://www.linkedin.com/in/icaroalbeny/)
+- GitHub: [@IcaroAlbeny](https://github.com/IcaroAlbeny)
 
 ---
 
-> **Dica**: Rode, quebre de propósito e conserte. Na entrevista, conte a história do **log de execução** – você já fazia isso nos seus scripts e levou para um projeto padrão de mercado.
