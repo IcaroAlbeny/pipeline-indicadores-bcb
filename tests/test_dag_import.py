@@ -10,6 +10,7 @@ import pytest
 
 def test_dag_import():
     """Testa se a DAG importa sem erros."""
+    sys.path.insert(0, str(Path(__file__).parent.parent / "airflow"))
     sys.path.insert(0, str(Path(__file__).parent.parent / "airflow" / "plugins"))
 
     from dags.dag_indicadores_bcb import dag
